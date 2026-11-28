@@ -14,12 +14,21 @@ x-public-uri: &public-uri
 x-database: &database
   PENPOT_DATABASE_PASSWORD: ${PENPOT_DB_PASSWORD:?set PENPOT_DB_PASSWORD in .env}
 
+## Persistent data lives in bind-mounted host folders instead of Docker named
+## volumes, so the whole instance can be moved by copying this directory.
+## Mounts override the upstream named volumes because they target the same paths.
+x-assets-volume: &assets-volume ${PENPOT_DATA_DIR:-./data}/assets:/opt/data/assets
+
 services:
   penpot-frontend:
+    volumes:
+      - *assets-volume
     environment:
       <<: [*public-uri]
 
   penpot-backend:
+    volumes:
+      - *assets-volume
     environment:
       <<: [*secret-key, *public-uri, *database]
       PENPOT_TELEMETRY_ENABLED: ${PENPOT_TELEMETRY_ENABLED:-false}
@@ -33,5 +42,7 @@ services:
       <<: [*secret-key, *public-uri]
 
   penpot-postgres:
+    volumes:
+      - ${PENPOT_DATA_DIR:-./data}/postgres:/var/lib/postgresql/data
     environment:
       POSTGRES_PASSWORD: ${PENPOT_DB_PASSWORD:?set PENPOT_DB_PASSWORD in .env}
