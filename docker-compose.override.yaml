@@ -1,0 +1,37 @@
+## Local customizations on top of the upstream Penpot compose file.
+##
+## docker-compose.yaml is kept identical to the official one
+## (https://github.com/penpot/penpot/blob/main/docker/images/docker-compose.yaml)
+## so it can be refreshed with `make sync-upstream`. Docker Compose merges this
+## file automatically. Secrets and per-host values come from .env (see .env.example).
+
+x-secret-key: &secret-key
+  PENPOT_SECRET_KEY: ${PENPOT_SECRET_KEY:?set PENPOT_SECRET_KEY in .env}
+
+x-public-uri: &public-uri
+  PENPOT_PUBLIC_URI: ${PENPOT_PUBLIC_URI:-http://localhost:9001}
+
+x-database: &database
+  PENPOT_DATABASE_PASSWORD: ${PENPOT_DB_PASSWORD:?set PENPOT_DB_PASSWORD in .env}
+
+services:
+  penpot-frontend:
+    environment:
+      <<: [*public-uri]
+
+  penpot-backend:
+    environment:
+      <<: [*secret-key, *public-uri, *database]
+      PENPOT_TELEMETRY_ENABLED: ${PENPOT_TELEMETRY_ENABLED:-false}
+
+  penpot-admin-console:
+    environment:
+      <<: [*secret-key, *public-uri, *database]
+
+  penpot-exporter:
+    environment:
+      <<: [*secret-key, *public-uri]
+
+  penpot-postgres:
+    environment:
+      POSTGRES_PASSWORD: ${PENPOT_DB_PASSWORD:?set PENPOT_DB_PASSWORD in .env}
